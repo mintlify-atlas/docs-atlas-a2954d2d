@@ -1,0 +1,215 @@
+---
+title: "HungerBridge API Error Codes and Response Format"
+sidebarTitle: "Errors"
+description: "HungerBridge returns structured JSON errors with ok, error, and message fields. Reference for all HTTP status codes and error strings returned by the API."
+---
+
+HungerBridge uses a consistent JSON envelope for every response it sends — whether the request succeeded or failed. Understanding this shape makes it straightforward to handle errors programmatically: check `ok`, branch on `error`, and surface `message` to logs or end users as needed.
+
+## Response Envelope
+
+Every response from HungerBridge is a JSON object. Successful responses always set `"ok": true` and include endpoint-specific fields alongside it. Error responses always set `"ok": false` and include an `error` code string and a human-readable `message`.
+
+### Success shape
+
+```json
+{
+  "ok": true,
+  // ...endpoint-specific fields
+}
+```
+
+### Error shape
+
+```json
+{
+  "ok": false,
+  "error": "<error-code>",
+  "message": "<human-readable detail>"
+}
+```
+
+### Error response fields
+
+<ResponseField name="ok" type="boolean" required>
+  Always `false` for error responses.
+</ResponseField>
+
+<ResponseField name="error" type="string" required>
+  A machine-readable error code string. One of: `unauthorized`, `method_not_allowed`, `bad_request`, `forbidden`. Use this field for programmatic branching — the `message` field may change but `error` codes are stable.
+</ResponseField>
+
+<ResponseField name="message" type="string" required>
+  A human-readable description of what went wrong. Useful for logging and debugging. See each error section below for the exact strings the server returns.
+</ResponseField>
+
+---
+
+## Error Reference
+
+### 401 — Unauthorized
+
+Returned when the `X-Auth-Key` request header is missing or does not match the key in `config.yaml`. This check runs on every endpoint before any other processing occurs.
+
+```http
+HTTP/1.1 401 Unauthorized
+Content-Type: application/json
+```
+
+```json
+{
+  "ok": false,
+  "error": "unauthorized",
+  "message": "Invalid X-Auth-Key"
+}
+```
+
+**How to fix:** Include the correct `X-Auth-Key` header on every request. See [Authentication](/api/authentication) for details.
+
+---
+
+### 405 — Method Not Allowed
+
+Returned when the correct endpoint is called with the wrong HTTP method. Each endpoint accepts exactly one method — `GET` or `POST`. The `message` field tells you which method to use.
+
+```http
+HTTP/1.1 405 Method Not Allowed
+Content-Type: application/json
+```
+
+<Tabs>
+  <Tab title="Should be POST">
+    Returned by write endpoints (`/v2/run`, `/v2/log`, `/v1/run`, `/v1/log`, `/run`, `/log`) when called with any method other than `POST`:
+    ```json
+    {
+      "ok": false,
+      "error": "method_not_allowed",
+      "message": "Use POST"
+    }
+    ```
+  </Tab>
+  <Tab title="Should be GET">
+    Returned by read endpoints (`/v2/ping`, `/v2/info`, `/v2/status`, `/v2/tps`, `/v2/players`, `/v1/status`, `/v1/version`) when called with any method other than `GET`:
+    ```json
+    {
+      "ok": false,
+      "error": "method_not_allowed",
+      "message": "Use GET"
+    }
+    ```
+  </Tab>
+</Tabs>
+
+**How to fix:** Match the HTTP method to what the endpoint expects. Refer to the endpoint tables on the [API Overview](/api/overview) page.
+
+---
+
+### 400 — Bad Request
+
+Returned when the request body is malformed, empty when content is required, or is missing a required JSON field. The `message` field identifies the exact problem.
+
+```http
+HTTP/1.1 400 Bad Request
+Content-Type: application/json
+```
+
+<Tabs>
+  <Tab title="Missing command">
+    Returned by `/v2/run` and `/v1/run` when the JSON body is absent or does not contain a `command` field:
+    ```json
+    {
+      "ok": false,
+      "error": "bad_request",
+      "message": "Missing field: command"
+    }
+    ```
+  </Tab>
+  <Tab title="Missing message">
+    Returned by `/v2/log` and `/v1/log` when the JSON body is absent or does not contain a `message` field:
+    ```json
+    {
+      "ok": false,
+      "error": "bad_request",
+      "message": "Missing field: message"
+    }
+    ```
+  </Tab>
+  <Tab title="Empty body (legacy)">
+    Returned by the legacy `/run` endpoint when the plain-text body is empty:
+    ```json
+    {
+      "ok": false,
+      "error": "bad_request",
+      "message": "empty command"
+    }
+    ```
+    Returned by the legacy `/log` endpoint when the plain-text body is empty:
+    ```json
+    {
+      "ok": false,
+      "error": "bad_request",
+      "message": "empty message"
+    }
+    ```
+  </Tab>
+</Tabs>
+
+**How to fix:** Send a valid JSON body (for v2/v1 endpoints) with all required fields present, or a non-empty plain-text body (for legacy endpoints).
+
+---
+
+### 403 — Forbidden
+
+Returned when the targeted endpoint has been disabled in `config.yaml`. Authentication is not checked when an endpoint is disabled — the 403 is returned immediately.
+
+```http
+HTTP/1.1 403 Forbidden
+Content-Type: application/json
+```
+
+The `message` field identifies which endpoint is disabled. The exact strings mirror the endpoint names as configured:
+
+<Tabs>
+  <Tab title="v2 endpoints">
+    ```json
+    { "ok": false, "error": "forbidden", "message": "v2 ping disabled" }
+    { "ok": false, "error": "forbidden", "message": "v2 info disabled" }
+    { "ok": false, "error": "forbidden", "message": "v2 status disabled" }
+    { "ok": false, "error": "forbidden", "message": "v2 run disabled" }
+    { "ok": false, "error": "forbidden", "message": "v2 log disabled" }
+    { "ok": false, "error": "forbidden", "message": "v2 tps disabled" }
+    { "ok": false, "error": "forbidden", "message": "v2 players disabled" }
+    ```
+  </Tab>
+  <Tab title="v1 endpoints">
+    ```json
+    { "ok": false, "error": "forbidden", "message": "v1 run disabled" }
+    { "ok": false, "error": "forbidden", "message": "v1 log disabled" }
+    { "ok": false, "error": "forbidden", "message": "v1 status disabled" }
+    { "ok": false, "error": "forbidden", "message": "v1 version disabled" }
+    ```
+  </Tab>
+  <Tab title="Legacy endpoints">
+    ```json
+    { "ok": false, "error": "forbidden", "message": "legacy run disabled" }
+    { "ok": false, "error": "forbidden", "message": "legacy log disabled" }
+    ```
+  </Tab>
+</Tabs>
+
+**How to fix:** Enable the endpoint in `config.yaml` under the relevant section (`v2-endpoints`, `v1-endpoints`, or `legacy-endpoints`) and restart the server.
+
+<Note>
+  All v2 endpoints are **enabled by default**. v1 and legacy endpoints are **disabled by default** and must be explicitly enabled in `config.yaml`.
+</Note>
+
+---
+
+## Quick Reference
+
+| HTTP Status | `error` field | Cause |
+|-------------|---------------|-------|
+| `400` | `bad_request` | Missing or empty required request field |
+| `401` | `unauthorized` | Missing or incorrect `X-Auth-Key` header |
+| `403` | `forbidden` | Endpoint disabled in `config.yaml` |
+| `405` | `method_not_allowed` | Wrong HTTP method (use `GET` or `POST` as indicated) |

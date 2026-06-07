@@ -1,0 +1,72 @@
+---
+title: "GET /v2/status — Server Alive Check"
+sidebarTitle: "GET /v2/status"
+description: "GET /v2/status — minimal liveness endpoint that returns ok: true when the HungerBridge HTTP server and Minecraft process are running."
+---
+
+The `/v2/status` endpoint is a minimal liveness probe. It returns `{"ok": true}` as long as the HungerBridge HTTP server is up and the request passes authentication. Use it in monitoring pipelines, uptime checkers, or load balancers that need a lightweight signal that the server is alive — without carrying extra payload.
+
+## Request
+
+**Method:** `GET`  
+**Path:** `/v2/status`
+
+### Headers
+
+| Header | Required | Description |
+|---|---|---|
+| `X-Auth-Key` | Yes | Authentication key from `config.yaml` → `auth.key` |
+
+### Configuration
+
+This endpoint can be disabled in `config.yaml` under `v2-endpoints.status`. It is **enabled by default**.
+
+```yaml
+v2-endpoints:
+  status: true
+```
+
+<Warning>
+  If `v2-endpoints.status` is set to `false`, the server returns a `403 Forbidden` response. Your monitoring checks should treat any non-`200` response as a failure.
+</Warning>
+
+## Response
+
+<ResponseField name="ok" type="boolean" required>
+  Always `true` on a successful `200` response. This is the sole meaningful signal — if the server is not running, no response is returned at all; if the endpoint is disabled or auth fails, a non-`200` status is returned.
+</ResponseField>
+
+### Example Response
+
+```json
+{
+  "ok": true
+}
+```
+
+## Error Responses
+
+| Status | `error` field | Cause |
+|---|---|---|
+| `401` | `unauthorized` | Missing or incorrect `X-Auth-Key` header |
+| `403` | `forbidden` | Endpoint disabled via `v2-endpoints.status: false` |
+| `405` | `method_not_allowed` | Request method was not `GET` |
+
+```json
+{
+  "ok": false,
+  "error": "unauthorized",
+  "message": "Invalid X-Auth-Key"
+}
+```
+
+## curl Example
+
+```bash
+curl -s -X GET http://localhost:30007/v2/status \
+  -H "X-Auth-Key: your-auth-key"
+```
+
+<Note>
+  `/v2/status` intentionally carries no server metrics. If you need version information alongside your liveness check, see [`GET /v2/info`](/api/v2/info). If you need TPS data, see [`GET /v2/tps`](/api/v2/tps).
+</Note>

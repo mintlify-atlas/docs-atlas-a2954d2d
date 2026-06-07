@@ -1,0 +1,95 @@
+---
+title: "GET /v2/info — Bridge and Server Metadata"
+sidebarTitle: "GET /v2/info"
+description: "GET /v2/info — returns HungerBridge version, platform (fabric or paper), and Minecraft server version. Useful for client compatibility checks."
+---
+
+The `/v2/info` endpoint exposes metadata about the running HungerBridge instance: the bridge version, the platform it is running on (`fabric` or `paper`), and the Minecraft server version string. Use this endpoint to verify compatibility between your client code and the deployed bridge before making other API calls.
+
+## Request
+
+**Method:** `GET`  
+**Path:** `/v2/info`
+
+### Headers
+
+| Header | Required | Description |
+|---|---|---|
+| `X-Auth-Key` | Yes | Authentication key from `config.yaml` → `auth.key` |
+
+### Configuration
+
+This endpoint can be disabled in `config.yaml` under `v2-endpoints.info`. It is **enabled by default**.
+
+```yaml
+v2-endpoints:
+  info: true
+```
+
+<Warning>
+  If `v2-endpoints.info` is set to `false`, the server returns a `403 Forbidden` response.
+</Warning>
+
+## Response
+
+<ResponseField name="ok" type="boolean" required>
+  Always `true` on success.
+</ResponseField>
+
+<ResponseField name="bridge" type="object" required>
+  An object containing metadata about the HungerBridge instance and its host server.
+
+  <Expandable title="bridge fields">
+    <ResponseField name="version" type="string" required>
+      The HungerBridge plugin version string, read from `version.yaml` bundled with the plugin JAR at build time. Returns `"unknown"` if the file cannot be located.
+    </ResponseField>
+
+    <ResponseField name="platform" type="string" required>
+      The platform the bridge is running on. One of `"fabric"` or `"paper"`. Set automatically at startup by the platform-specific initialiser.
+    </ResponseField>
+
+    <ResponseField name="minecraft" type="string" required>
+      The Minecraft server version string (for example `"1.21.1"`). Set automatically at startup by the platform-specific initialiser.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Example Response
+
+```json
+{
+  "ok": true,
+  "bridge": {
+    "version": "2.1.0",
+    "platform": "fabric",
+    "minecraft": "1.21.1"
+  }
+}
+```
+
+## Error Responses
+
+| Status | `error` field | Cause |
+|---|---|---|
+| `401` | `unauthorized` | Missing or incorrect `X-Auth-Key` header |
+| `403` | `forbidden` | Endpoint disabled via `v2-endpoints.info: false` |
+| `405` | `method_not_allowed` | Request method was not `GET` |
+
+```json
+{
+  "ok": false,
+  "error": "unauthorized",
+  "message": "Invalid X-Auth-Key"
+}
+```
+
+## curl Example
+
+```bash
+curl -s -X GET http://localhost:30007/v2/info \
+  -H "X-Auth-Key: your-auth-key"
+```
+
+<Note>
+  The `platform` field is a reliable way to detect which backend is in use so that your client can account for platform-specific differences in endpoints such as `/v2/tps`.
+</Note>

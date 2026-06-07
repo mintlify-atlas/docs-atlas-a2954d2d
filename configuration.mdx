@@ -1,0 +1,216 @@
+---
+title: "Configure HungerBridge: Ports, Auth, and Endpoints"
+sidebarTitle: "Configuration"
+description: "Full reference for HungerBridge's config.yaml. Set the HTTP port, auth key, and toggle individual API endpoints including v2, v1, and legacy."
+---
+
+HungerBridge stores all of its settings in a single `config.yaml` file that is generated automatically the first time the server starts. You never need to create this file by hand, but you will almost always want to review it — at minimum to copy the generated auth key into HungerLib, and optionally to change the port or fine-tune which endpoints are active.
+
+## Config File Location
+
+The config file path depends on your platform:
+
+| Platform | Path |
+|---|---|
+| **Fabric** | `config/HungerBridge/config.yaml` |
+| **Paper / Purpur** | `plugins/HungerBridge/config.yaml` |
+
+Both platforms use the exact same YAML structure; only the directory differs.
+
+## Default config.yaml
+
+The following is the complete configuration file that HungerBridge generates on first run. Every key shown here is the canonical default.
+
+```yaml
+port: 30007
+
+auth:
+  key: "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+
+v2-endpoints:
+  run: true
+  log: true
+  ping: true
+  info: true
+  status: true
+  tps: true
+  players: true
+
+v1-endpoints:
+  run: false
+  log: false
+  status: false
+  version: false
+
+legacy-endpoints:
+  run: false
+  log: false
+
+players:
+  max-list: 50
+```
+
+<Note>
+  The `auth.key` value shown above is a placeholder. On first run, HungerBridge replaces it with a **randomly generated UUID** unique to your server. Copy the actual value from your generated file.
+</Note>
+
+---
+
+## Configuration Reference
+
+### `port`
+
+```yaml
+port: 30007
+```
+
+The TCP port the internal HTTP server binds to. HungerBridge uses Java's built-in `com.sun.net.httpserver.HttpServer`, which binds directly to this port on all interfaces.
+
+- **Type:** integer
+- **Default:** `30007`
+- **Valid range:** any valid, available TCP port (1–65535)
+
+<Warning>
+  Changing the port requires a **full server restart** — the HTTP server is bound at startup and cannot be rebound while the server is running. Make sure no other service is already using the port you choose.
+</Warning>
+
+---
+
+### `auth.key`
+
+```yaml
+auth:
+  key: "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+```
+
+The shared secret that all API clients must supply in the `X-Auth-Key` HTTP request header. HungerBridge rejects any request that omits or incorrectly supplies this header with a `401 Unauthorized` response.
+
+- **Type:** string
+- **Default:** randomly generated UUID (written once on first run)
+- **Header name:** `X-Auth-Key`
+
+<Note>
+  The auth key protects every endpoint across all API generations. There is a single key for the entire bridge — it is not configurable per-endpoint or per-generation.
+</Note>
+
+<Warning>
+  **Treat the auth key like a password.** Anyone who obtains it can execute arbitrary commands on your server. Do not commit `config.yaml` to version control, and do not expose the HungerBridge port to the public internet without additional network-level protections (e.g., a firewall rule restricting access to localhost or a trusted private network).
+</Warning>
+
+<Tip>
+  You can rotate the auth key at any time by replacing the value in `config.yaml` and restarting the server. Remember to update the matching setting in HungerLib after rotating.
+</Tip>
+
+---
+
+### `v2-endpoints`
+
+```yaml
+v2-endpoints:
+  run: true
+  log: true
+  ping: true
+  info: true
+  status: true
+  tps: true
+  players: true
+```
+
+Controls which v2 JSON API endpoints are active. All v2 endpoints are **enabled by default**. Disabling an endpoint causes HungerBridge to respond with `403 Forbidden` for requests to that path.
+
+| Key | HTTP method | Path | Description |
+|---|---|---|---|
+| `run` | `POST` | `/v2/run` | Execute a console command. Accepts `command`, `silent`, and `show_console` fields. |
+| `log` | `POST` | `/v2/log` | Write a message to the server console. Accepts `message` and optional `level` fields. |
+| `ping` | `GET` | `/v2/ping` | Health check. Returns `ok: true` and the current server time in milliseconds. |
+| `info` | `GET` | `/v2/info` | Returns bridge version, platform, and Minecraft version. |
+| `status` | `GET` | `/v2/status` | Minimal liveness check. Returns `ok: true` when the server is reachable. |
+| `tps` | `GET` | `/v2/tps` | Returns TPS averages at 1-minute, 5-minute, and 15-minute windows plus raw tick time in milliseconds. |
+| `players` | `GET` | `/v2/players` | Returns the online player count and a list of player names, capped at `players.max-list`. |
+
+---
+
+### `v1-endpoints`
+
+```yaml
+v1-endpoints:
+  run: false
+  log: false
+  status: false
+  version: false
+```
+
+Controls which v1 JSON API endpoints are active. All v1 endpoints are **disabled by default**. Enable individual endpoints only if you have a specific client that targets the v1 paths.
+
+| Key | HTTP method | Path | Description |
+|---|---|---|---|
+| `run` | `POST` | `/v1/run` | Execute a command. Same `command` / `silent` / `show_console` fields as v2. |
+| `log` | `POST` | `/v1/log` | Write to the server console with an optional `level` field. |
+| `status` | `GET` | `/v1/status` | Returns bridge version, platform, and Minecraft version in a flat JSON object. |
+| `version` | `GET` | `/v1/version` | Returns bridge version, platform, and Minecraft version (no `ok` field). |
+
+<Info>
+  The v1 API requires the same `X-Auth-Key` header as v2. Requests without a valid key receive `401 Unauthorized`.
+</Info>
+
+---
+
+### `legacy-endpoints`
+
+```yaml
+legacy-endpoints:
+  run: false
+  log: false
+```
+
+Controls the original plain-text endpoints. Both are **disabled by default**. These endpoints accept a raw text body rather than JSON and are preserved only for backward compatibility with very early HungerLib versions.
+
+| Key | HTTP method | Path | Description |
+|---|---|---|---|
+| `run` | `POST` | `/run` | Execute a command. The request body is the raw command string. |
+| `log` | `POST` | `/log` | Write a message. The request body is the raw log string. |
+
+<Warning>
+  The legacy endpoints offer no structured error responses. Unless you have an explicit requirement for them, leave both set to `false`.
+</Warning>
+
+---
+
+### `players.max-list`
+
+```yaml
+players:
+  max-list: 50
+```
+
+The maximum number of player names the `/v2/players` endpoint will include in its response. If more players than this limit are online, the list is truncated to the first `max-list` entries. The `count` field in the response always reflects the true total regardless of truncation.
+
+- **Type:** integer
+- **Default:** `50`
+
+---
+
+## Applying Changes
+
+HungerBridge reads `config.yaml` once at startup. To apply any change:
+
+<Steps>
+  <Step title="Edit config.yaml">
+    Open the config file in a text editor and make your changes. Preserve the YAML structure — incorrect indentation will prevent the file from loading and HungerBridge will throw a startup error.
+  </Step>
+  <Step title="Save the file">
+    Save `config.yaml`. No reload command is available; changes only take effect after a restart.
+  </Step>
+  <Step title="Restart the server">
+    Stop and start your Minecraft server. HungerBridge will read the updated config on the next startup and bind the HTTP server with the new settings.
+  </Step>
+  <Step title="Verify">
+    Check the server log for the startup line confirming the port in use:
+
+    ```
+    [HungerBridge] INFO HungerBridge HTTP server started on port 30007
+    ```
+
+    If the config could not be parsed, HungerBridge logs an error and the HTTP server will not start.
+  </Step>
+</Steps>

@@ -1,0 +1,93 @@
+{
+  "projectType": "general",
+  "projectName": "HungerBridge",
+  "projectDescription": "A multiloader Minecraft server mod/plugin (Fabric + Paper/Purpur) that exposes a lightweight HTTP API so HungerLib can execute commands, write logs, and query server status without RCON.",
+  "theme": "luma",
+  "primaryColor": "#2D7D46",
+  "lightColor": "#4CAF6A",
+  "darkColor": "#1A4D2B",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "configuration"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/authentication",
+              "guides/fabric-setup",
+              "guides/paper-setup"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "api/overview",
+              "api/authentication",
+              "api/errors"
+            ]
+          },
+          {
+            "group": "v2 Endpoints",
+            "pages": [
+              "api/v2/ping",
+              "api/v2/info",
+              "api/v2/status",
+              "api/v2/run",
+              "api/v2/log",
+              "api/v2/tps",
+              "api/v2/players"
+            ]
+          },
+          {
+            "group": "Legacy Endpoints",
+            "pages": [
+              "api/v1/overview",
+              "api/legacy/overview"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Runs on both Fabric 1.21.11 and Paper/Purpur 1.21.11 from a single codebase",
+    "Lightweight HTTP API — no RCON required",
+    "Execute server commands and capture output programmatically",
+    "Write log entries to the server console at configurable log levels",
+    "TPS monitoring with 20-tick, 1-minute, and 5-minute EMA averages",
+    "Online player list endpoint with configurable max list size",
+    "Per-endpoint enable/disable toggles in YAML config",
+    "Auth key protection on all endpoints via X-Auth-Key header",
+    "Versioned API (v2 current, v1 and legacy available for compatibility)",
+    "Auto-generated config with random auth key on first run"
+  ],
+  "publicApiSurface": [
+    "GET /v2/ping",
+    "GET /v2/info",
+    "GET /v2/status",
+    "POST /v2/run",
+    "POST /v2/log",
+    "GET /v2/tps",
+    "GET /v2/players",
+    "POST /v1/run",
+    "POST /v1/log",
+    "GET /v1/status",
+    "GET /v1/version",
+    "POST /run (legacy)",
+    "POST /log (legacy)"
+  ]
+}

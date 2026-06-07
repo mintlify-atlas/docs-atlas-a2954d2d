@@ -1,0 +1,106 @@
+---
+title: "API Authentication via X-Auth-Key Header"
+sidebarTitle: "Authentication"
+description: "All HungerBridge API endpoints require the X-Auth-Key header with the shared secret from config.yaml. Learn how to authenticate API requests correctly."
+---
+
+Every HungerBridge endpoint — across all three API generations — is protected by a shared-secret key. The server checks each incoming request for a matching `X-Auth-Key` header before processing it. No key, or a wrong key, always results in an immediate `401 Unauthorized` response, regardless of which endpoint or HTTP method is used.
+
+## The X-Auth-Key Header
+
+<ParamField header="X-Auth-Key" type="string" required>
+  The shared secret that authorizes the request. Must exactly match the `auth.key` value in `config.yaml`. The comparison is case-sensitive and byte-exact — no trimming or normalization is applied.
+</ParamField>
+
+## Obtaining the Key
+
+The authentication key lives in `config.yaml` under the `auth` section:
+
+```yaml
+auth:
+  key: "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+```
+
+If `config.yaml` does not exist when HungerBridge starts, the plugin auto-generates a fresh file with a randomly generated UUID as the key. The generated file is written to the plugin's configuration directory (e.g. `plugins/HungerBridge/config.yaml` on Paper/Purpur, or the equivalent Fabric config path).
+
+<Tip>
+  Copy the generated key from `config.yaml` into your HungerLib configuration so both sides share the same secret. You can replace the UUID with any string you prefer — just restart the server after editing the file.
+</Tip>
+
+## Making an Authenticated Request
+
+Pass the key in the `X-Auth-Key` header on every request. The example below calls the v2 ping endpoint:
+
+<Tabs>
+  <Tab title="curl">
+    ```bash
+    curl -X GET http://127.0.0.1:30007/v2/ping \
+      -H "X-Auth-Key: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+    ```
+  </Tab>
+  <Tab title="Python">
+    ```python
+    import requests
+
+    response = requests.get(
+        "http://127.0.0.1:30007/v2/ping",
+        headers={"X-Auth-Key": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"},
+    )
+    print(response.json())
+    ```
+  </Tab>
+  <Tab title="JavaScript (fetch)">
+    ```js
+    const response = await fetch("http://127.0.0.1:30007/v2/ping", {
+      method: "GET",
+      headers: {
+        "X-Auth-Key": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+      },
+    });
+    const data = await response.json();
+    console.log(data);
+    ```
+  </Tab>
+</Tabs>
+
+A successful response:
+
+```json
+{
+  "ok": true,
+  "server_time": 1718000000000
+}
+```
+
+## 401 Unauthorized — Invalid or Missing Key
+
+When the `X-Auth-Key` header is absent or does not match the configured key, HungerBridge returns:
+
+```http
+HTTP/1.1 401 Unauthorized
+Content-Type: application/json
+```
+
+```json
+{
+  "ok": false,
+  "error": "unauthorized",
+  "message": "Invalid X-Auth-Key"
+}
+```
+
+The same error body is returned whether the header is entirely missing or simply contains the wrong value.
+
+## Security Best Practices
+
+<Warning>
+  HungerBridge does not implement HTTPS. Your `X-Auth-Key` is transmitted in **plain text** over the network. Never expose the API port to untrusted networks.
+</Warning>
+
+Keep the following recommendations in mind when deploying HungerBridge:
+
+- **Bind to localhost when possible.** If HungerLib runs on the same host as the Minecraft server, set the server to listen on `127.0.0.1` (or leave the OS default) so the port is not reachable from other machines.
+- **Restrict the port with a firewall.** Use `iptables`, `ufw`, or your cloud provider's security group rules to allow connections only from trusted IP addresses.
+- **Use a VPN or SSH tunnel for remote access.** If HungerLib must connect over a network, route the connection through WireGuard, OpenVPN, or an SSH port forward to ensure the key is never transmitted in clear text across untrusted networks.
+- **Treat the key like a password.** Use a sufficiently long, random value. The default auto-generated UUID (128 bits of entropy) is a good baseline.
+- **Rotate the key if it is ever compromised.** Update `auth.key` in `config.yaml` and restart the server, then update HungerLib's configuration to match.

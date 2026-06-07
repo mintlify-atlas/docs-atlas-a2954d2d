@@ -1,0 +1,110 @@
+---
+title: "POST /v2/log — Write to Server Console"
+sidebarTitle: "POST /v2/log"
+description: "POST /v2/log — write a log message to the Minecraft server console at a specified log level (info, warn, error, or debug)."
+---
+
+The `/v2/log` endpoint writes an arbitrary message to the Minecraft server console at a chosen log level. This is useful for external services that need to emit status messages, alerts, or debug output directly into the server log without executing a command. Messages are emitted through HungerBridge's internal `Logger` abstraction, which maps to the server's native logging system on both Fabric and Paper.
+
+## Request
+
+**Method:** `POST`  
+**Path:** `/v2/log`  
+**Content-Type:** `application/json`
+
+### Headers
+
+| Header | Required | Description |
+|---|---|---|
+| `X-Auth-Key` | Yes | Authentication key from `config.yaml` → `auth.key` |
+| `Content-Type` | Recommended | Should be `application/json` |
+
+### Configuration
+
+This endpoint can be disabled in `config.yaml` under `v2-endpoints.log`. It is **enabled by default**.
+
+```yaml
+v2-endpoints:
+  log: true
+```
+
+### Request Body
+
+<ParamField body="message" type="string" required>
+  The text to write to the server console. The value is passed directly to the internal logger and appears as-is in the log output. Empty strings will result in a `400` error.
+</ParamField>
+
+<ParamField body="level" type="string" default="info">
+  The log level at which to emit the message. The value is uppercased before being passed to the logger. Accepted values are:
+
+  - `"info"` — standard informational output (default)
+  - `"warn"` — warning-level output
+  - `"error"` — error-level output
+  - `"debug"` — debug-level output (may be suppressed depending on server log configuration)
+
+  Any other string value is forwarded as-is (uppercased); behaviour depends on the underlying logging implementation.
+</ParamField>
+
+## Response
+
+<ResponseField name="ok" type="boolean" required>
+  Always `true` on success. The message has been handed off to the logger by the time this response is returned.
+</ResponseField>
+
+### Example Response
+
+```json
+{
+  "ok": true
+}
+```
+
+## Error Responses
+
+| Status | `error` field | Cause |
+|---|---|---|
+| `400` | `bad_request` | Request body is missing or does not contain the `message` field |
+| `401` | `unauthorized` | Missing or incorrect `X-Auth-Key` header |
+| `403` | `forbidden` | Endpoint disabled via `v2-endpoints.log: false` |
+| `405` | `method_not_allowed` | Request method was not `POST` |
+
+```json
+{
+  "ok": false,
+  "error": "bad_request",
+  "message": "Missing field: message"
+}
+```
+
+## curl Examples
+
+### Log an info message (default level)
+
+```bash
+curl -s -X POST http://localhost:30007/v2/log \
+  -H "X-Auth-Key: your-auth-key" \
+  -H "Content-Type: application/json" \
+  -d '{"message": "Backup started by external scheduler"}'
+```
+
+### Log a warning
+
+```bash
+curl -s -X POST http://localhost:30007/v2/log \
+  -H "X-Auth-Key: your-auth-key" \
+  -H "Content-Type: application/json" \
+  -d '{"message": "Disk usage above 90%", "level": "warn"}'
+```
+
+### Log an error
+
+```bash
+curl -s -X POST http://localhost:30007/v2/log \
+  -H "X-Auth-Key: your-auth-key" \
+  -H "Content-Type: application/json" \
+  -d '{"message": "External payment gateway unreachable", "level": "error"}'
+```
+
+<Note>
+  The `level` field is case-insensitive — `"WARN"`, `"warn"`, and `"Warn"` are all treated identically. The value is uppercased internally before being passed to the logger.
+</Note>

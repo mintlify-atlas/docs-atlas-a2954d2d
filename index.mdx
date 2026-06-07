@@ -1,20 +1,56 @@
 ---
-title: "Introduction"
-description: "Welcome to your project"
+title: "HungerBridge: Minecraft HTTP Bridge for HungerLib"
+sidebarTitle: "Home"
+description: "HungerBridge exposes a lightweight HTTP API on your Minecraft server so HungerLib can execute commands, write logs, and query server status — no RCON needed."
 ---
 
-Write a short description of your product here. What it does, who it's for, and what they can accomplish with it.
+HungerBridge is a Minecraft server mod (Fabric) and plugin (Paper/Purpur) that starts a small HTTP server inside your Minecraft process. It gives [HungerLib](https://github.com/iFamishedX) — and any other authorized HTTP client — a simple, secure way to run console commands, write log entries, check TPS, and list online players, all without enabling RCON.
 
-<Tip>
-  Ready to make this your own? Start by editing this page. Update your `docs.json` file to customize your site. Then fill out the [Quickstart](/quickstart) page.
-</Tip>
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Download the JAR for Fabric or Paper and drop it into your server.
+  </Card>
+  <Card title="Configuration" icon="sliders" href="/configuration">
+    Set your port, auth key, and toggle individual endpoints via YAML.
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/overview">
+    Explore every HTTP endpoint — request fields, responses, and error codes.
+  </Card>
+  <Card title="Authentication" icon="lock" href="/guides/authentication">
+    Learn how the X-Auth-Key header protects every request.
+  </Card>
+</CardGroup>
 
-<Card title="Quickstart" icon="rocket" href="/quickstart">
-  This card links to the quickstart page in your project.
-</Card>
-<Card title="Components" icon="puzzle-piece" href="https://mintlify.com/docs/components">
-  Add cards, callouts, steps, tabs, and more to design and structure your pages.
-</Card>
-<Card title="Settings" icon="gear" href="https://mintlify.com/docs/organize/settings">
-  Set your site name, branding, and navigation in the `docs.json` file.
-</Card>
+## How it works
+
+When your Minecraft server starts, HungerBridge binds to a configurable TCP port (default `30007`) and registers a set of HTTP routes. Every request must carry a shared secret in the `X-Auth-Key` header. Depending on the platform, commands are dispatched through Fabric's command dispatcher or Paper's `dispatchCommand` API — both on the server's main thread — ensuring thread-safety and proper command lifecycle.
+
+<Steps>
+  <Step title="Install HungerBridge">
+    Place the appropriate JAR (`fabric` or `paper`) in your server's `mods/` or `plugins/` directory.
+  </Step>
+  <Step title="Start the server once">
+    HungerBridge generates `config/HungerBridge/config.yaml` (Fabric) or `plugins/HungerBridge/config.yaml` (Paper) with a random auth key and sensible defaults.
+  </Step>
+  <Step title="Set your auth key">
+    Open the generated config, copy your `auth.key`, and share it with HungerLib or your HTTP client.
+  </Step>
+  <Step title="Make your first request">
+    Send a `GET /v2/ping` with `X-Auth-Key: <your-key>` to confirm the bridge is running.
+  </Step>
+</Steps>
+
+## Platform support
+
+<CardGroup cols={2}>
+  <Card title="Fabric 1.21.11" icon="cube" href="/guides/fabric-setup">
+    Install as a server-side mod. Requires Fabric Loader ≥ 0.18.4.
+  </Card>
+  <Card title="Paper / Purpur 1.21.11" icon="cube" href="/guides/paper-setup">
+    Install as a Bukkit-compatible plugin. Requires Paper API 1.21.
+  </Card>
+</CardGroup>
+
+<Note>
+  HungerBridge is designed to work alongside **HungerLib**. It can also be used independently by any HTTP client that holds the auth key.
+</Note>

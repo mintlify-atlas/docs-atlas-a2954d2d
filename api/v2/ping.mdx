@@ -1,0 +1,77 @@
+---
+title: "GET /v2/ping — Health Check and Latency"
+sidebarTitle: "GET /v2/ping"
+description: "GET /v2/ping — health check endpoint that returns server time in milliseconds. Use round-trip time to measure HungerBridge latency."
+---
+
+The `/v2/ping` endpoint is the simplest way to verify that HungerBridge is reachable and responding. It returns the server's current Unix timestamp in milliseconds, which lets clients calculate round-trip latency by comparing it against their own clock before and after the request.
+
+## Request
+
+**Method:** `GET`  
+**Path:** `/v2/ping`
+
+### Headers
+
+| Header | Required | Description |
+|---|---|---|
+| `X-Auth-Key` | Yes | Authentication key from `config.yaml` → `auth.key` |
+
+### Configuration
+
+This endpoint can be disabled in `config.yaml` under `v2-endpoints.ping`. It is **enabled by default**.
+
+```yaml
+v2-endpoints:
+  ping: true
+```
+
+<Warning>
+  If `v2-endpoints.ping` is set to `false`, the server returns a `403 Forbidden` response instead of processing the request.
+</Warning>
+
+## Response
+
+<ResponseField name="ok" type="boolean" required>
+  Always `true` on success.
+</ResponseField>
+
+<ResponseField name="server_time" type="integer" required>
+  The server's current time as milliseconds since the Unix epoch (`System.currentTimeMillis()`). Clients can compare this against their local clock to estimate clock skew, or measure round-trip latency by recording timestamps before sending the request and after receiving the response.
+</ResponseField>
+
+### Example Response
+
+```json
+{
+  "ok": true,
+  "server_time": 1718000000000
+}
+```
+
+## Error Responses
+
+| Status | `error` field | Cause |
+|---|---|---|
+| `401` | `unauthorized` | Missing or incorrect `X-Auth-Key` header |
+| `403` | `forbidden` | Endpoint disabled via `v2-endpoints.ping: false` |
+| `405` | `method_not_allowed` | Request method was not `GET` |
+
+```json
+{
+  "ok": false,
+  "error": "unauthorized",
+  "message": "Invalid X-Auth-Key"
+}
+```
+
+## curl Example
+
+```bash
+curl -s -X GET http://localhost:30007/v2/ping \
+  -H "X-Auth-Key: your-auth-key"
+```
+
+<Note>
+  To measure round-trip latency, record the time before the request and subtract from the time after the response. The `server_time` field reflects the instant the handler ran on the server side, not the time the response was sent over the wire.
+</Note>
