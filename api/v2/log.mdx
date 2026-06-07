@@ -1,7 +1,7 @@
 ---
-title: "POST /v2/log — Write to Server Console"
+title: "POST /v2/log — Write a Message to the Server Console"
 sidebarTitle: "POST /v2/log"
-description: "POST /v2/log — write a log message to the Minecraft server console at a specified log level (info, warn, error, or debug)."
+description: "POST /v2/log — write a message to the Minecraft server console at a chosen log level. The level field defaults to info and is uppercased automatically."
 ---
 
 The `/v2/log` endpoint writes an arbitrary message to the Minecraft server console at a chosen log level. This is useful for external services that need to emit status messages, alerts, or debug output directly into the server log without executing a command. Messages are emitted through HungerBridge's internal `Logger` abstraction, which maps to the server's native logging system on both Fabric and Paper.
@@ -31,11 +31,11 @@ v2-endpoints:
 ### Request Body
 
 <ParamField body="message" type="string" required>
-  The text to write to the server console. The value is passed directly to the internal logger and appears as-is in the log output. Empty strings will result in a `400` error.
+  The text to write to the server console. The value is passed directly to the internal logger and appears as-is in the log output. A `400` error is returned only when the `message` field is absent from the request body entirely.
 </ParamField>
 
 <ParamField body="level" type="string" default="info">
-  The log level at which to emit the message. The value is uppercased before being passed to the logger. Accepted values are:
+  The log level at which to emit the message. Defaults to `"info"` when the field is not present in the request body. The value is uppercased before being passed to the logger, so `"warn"`, `"WARN"`, and `"Warn"` are all equivalent. Common values:
 
   - `"info"` — standard informational output (default)
   - `"warn"` — warning-level output
@@ -61,12 +61,12 @@ v2-endpoints:
 
 ## Error Responses
 
-| Status | `error` field | Cause |
-|---|---|---|
-| `400` | `bad_request` | Request body is missing or does not contain the `message` field |
-| `401` | `unauthorized` | Missing or incorrect `X-Auth-Key` header |
-| `403` | `forbidden` | Endpoint disabled via `v2-endpoints.log: false` |
-| `405` | `method_not_allowed` | Request method was not `POST` |
+| Status | `error` field | `message` field | Cause |
+|---|---|---|---|
+| `400` | `bad_request` | `Missing field: message` | Request body is missing or does not contain the `message` field |
+| `401` | `unauthorized` | `Invalid X-Auth-Key` | Missing or incorrect `X-Auth-Key` header |
+| `403` | `forbidden` | `v2 log disabled` | Endpoint disabled via `v2-endpoints.log: false` |
+| `405` | `method_not_allowed` | `Use POST` | Request method was not `POST` |
 
 ```json
 {

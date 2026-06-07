@@ -1,5 +1,5 @@
 ---
-title: "Set Up HungerBridge on a Fabric Server"
+title: "HungerBridge Fabric Mod: Installation and Configuration"
 sidebarTitle: "Fabric Setup"
 description: "Step-by-step guide to installing and configuring HungerBridge on a Fabric 1.21.11 dedicated server, including TPS tracking and command dispatch internals."
 ---
@@ -110,8 +110,8 @@ Understanding how HungerBridge works under the hood helps when debugging unexpec
 
 HungerBridge registers a single Mixin — `MinecraftServerMixin` — that hooks into two points of the `MinecraftServer` lifecycle:
 
-- **Server started**: calls `HungerBridgeFabric.onServerStarted(server)`, which loads config, constructs a `FabricCommandExecutor`, and starts the `BridgeServer` HTTP listener.
-- **Server stopping**: calls `HungerBridgeFabric.onServerStopping()`, which calls `BridgeServer.stop()` to shut down the HTTP listener and its thread pool cleanly.
+- **Server started**: on the first tick of `tickChildren`, calls `HungerBridgeFabric.onServerStarted(server)`, which loads config, constructs a `FabricCommandExecutor`, and starts the `BridgeServer` HTTP listener.
+- **Server stopping**: calls `HungerBridgeFabric.onServerStopping()` from the `stopServer` injection, which calls `BridgeServer.stop()` to shut down the HTTP listener and its thread pool cleanly.
 
 The `DedicatedServerModInitializer` entry point (`onInitializeServer`) only logs an initialization message — the actual startup is deferred to the first tick via the mixin.
 
@@ -189,7 +189,7 @@ double raw = 1000.0 / ema20; // convert ms/tick → ticks/second
 return Math.min(20.0, raw);  // clamp to 20.0 maximum
 ```
 
-The `/v2/tps` endpoint exposes four fields: `tps` (20-tick EMA), `tps_1m`, `tps_5m`, and `tps_15m`. Because the EMA only has three windows, `tps_15m` reuses the 5-minute value to keep the response schema consistent with the Paper implementation.
+The `/v2/tps` endpoint exposes four fields: `tps` (20-tick EMA), `tps_1m`, `tps_5m`, and `tps_15m`. Because the EMA only has three windows, `tps_15m` reuses the 5-minute value (`getTps5m()`) to keep the response schema consistent with the Paper implementation.
 
 `tick_time_ms` is computed separately as the average of the **last 100 raw tick durations** from the ring buffer, giving a short-window view of current tick health.
 

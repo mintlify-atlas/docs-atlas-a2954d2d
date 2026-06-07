@@ -1,5 +1,5 @@
 ---
-title: "GET /v2/players — Online Player List"
+title: "GET /v2/players — Online Player Count and Name List"
 sidebarTitle: "GET /v2/players"
 description: "GET /v2/players — returns the count of online players and a list of their names, capped at the configured max-list size (default 50)."
 ---
@@ -46,7 +46,7 @@ players:
 </ResponseField>
 
 <ResponseField name="players" type="string[]" required>
-  An array of player name strings. The list is capped at `players.max-list` entries (default `50`).
+  An array of player name strings. The list is capped at `players.max-list` entries (default `50`). When more players are online than the limit, the first `max-list` names from the server's online-player collection are returned.
 
   - **Fabric:** Names are collected from `server.getPlayerList().getPlayers()` and converted to strings via `player.getName().getString()`.
   - **Paper:** Names are collected from `Bukkit.getOnlinePlayers()` and retrieved via `player.getName()`.

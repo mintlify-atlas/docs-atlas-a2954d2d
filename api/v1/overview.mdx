@@ -1,7 +1,7 @@
 ---
-title: "v1 API Endpoints Reference for HungerBridge"
+title: "HungerBridge v1 API Reference: JSON Endpoint Overview"
 sidebarTitle: "v1 Endpoints"
-description: "Reference for HungerBridge's v1 JSON endpoints: POST /v1/run, POST /v1/log, GET /v1/status, GET /v1/version. All disabled by default — enable in config."
+description: "Reference for HungerBridge's v1 JSON endpoints: POST /v1/run, POST /v1/log, GET /v1/status, and GET /v1/version. All disabled by default."
 ---
 
 The v1 API is HungerBridge's first-generation JSON interface. It accepts and returns `application/json` payloads and introduces per-field control over command execution — including optional output capture and log-level selection. Every v1 endpoint is gated behind a dedicated config toggle and all are **disabled by default** in `config.yaml` under the `v1-endpoints` section.

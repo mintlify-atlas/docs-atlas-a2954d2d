@@ -1,10 +1,10 @@
 ---
-title: "API Authentication via X-Auth-Key Header"
+title: "HungerBridge API Authentication with X-Auth-Key Header"
 sidebarTitle: "Authentication"
-description: "All HungerBridge API endpoints require the X-Auth-Key header with the shared secret from config.yaml. Learn how to authenticate API requests correctly."
+description: "Most HungerBridge endpoints need an X-Auth-Key header matching config.yaml. Covers the 401 error, endpoints that skip auth, and keeping your key secure."
 ---
 
-Every HungerBridge endpoint — across all three API generations — is protected by a shared-secret key. The server checks each incoming request for a matching `X-Auth-Key` header before processing it. No key, or a wrong key, always results in an immediate `401 Unauthorized` response, regardless of which endpoint or HTTP method is used.
+Most HungerBridge endpoints — across all three API generations — are protected by a shared-secret key. The server checks each incoming request for a matching `X-Auth-Key` header before processing it. No key, or a wrong key, results in an immediate `401 Unauthorized` response. Two endpoints, `GET /v1/status` and `GET /v1/version`, do **not** call the auth check and will respond to any caller that can reach the port (when those endpoints are enabled).
 
 ## The X-Auth-Key Header
 
@@ -90,6 +90,17 @@ Content-Type: application/json
 ```
 
 The same error body is returned whether the header is entirely missing or simply contains the wrong value.
+
+## Endpoints That Skip Auth
+
+Two v1 endpoints do not invoke the auth check at all and therefore respond without requiring a key:
+
+| Endpoint | Notes |
+|----------|-------|
+| `GET /v1/status` | Returns bridge version, platform, and Minecraft version as flat fields alongside `ok`. |
+| `GET /v1/version` | Returns version metadata; response does **not** include an `ok` field. |
+
+Both endpoints must still be enabled in `config.yaml` (they are disabled by default). A disabled endpoint returns `403 Forbidden` before any auth check would occur.
 
 ## Security Best Practices
 

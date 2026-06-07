@@ -1,5 +1,5 @@
 ---
-title: "Authenticate with HungerBridge Using X-Auth-Key"
+title: "HungerBridge Authentication with the X-Auth-Key Header"
 sidebarTitle: "Authentication"
 description: "HungerBridge uses a shared secret key in the X-Auth-Key header to authenticate every HTTP request. Learn how to configure and use the key securely."
 ---
@@ -17,7 +17,7 @@ private boolean auth(HttpExchange ex) {
 }
 ```
 
-Both conditions must be true — the header must be present **and** its value must match exactly. There is no fallback, no grace period, and no alternative authentication mechanism.
+Both conditions must be true — the header must be present **and** its value must match exactly. There is no fallback, no grace period, and no alternative authentication mechanism. Authentication is always enforced; there is no toggle to disable it.
 
 ## Finding Your Auth Key
 

@@ -1,5 +1,5 @@
 ---
-title: "HungerBridge API Error Codes and Response Format"
+title: "HungerBridge API Error Codes and HTTP Status Codes"
 sidebarTitle: "Errors"
 description: "HungerBridge returns structured JSON errors with ok, error, and message fields. Reference for all HTTP status codes and error strings returned by the API."
 ---
@@ -47,24 +47,50 @@ Every response from HungerBridge is a JSON object. Successful responses always s
 
 ## Error Reference
 
-### 401 — Unauthorized
+### 403 — Forbidden
 
-Returned when the `X-Auth-Key` request header is missing or does not match the key in `config.yaml`. This check runs on every endpoint before any other processing occurs.
+Returned when the targeted endpoint has been disabled in `config.yaml`. The disabled check runs **first** in every handler — before the method check and before the auth check. Authentication is never evaluated when an endpoint is disabled.
 
 ```http
-HTTP/1.1 401 Unauthorized
+HTTP/1.1 403 Forbidden
 Content-Type: application/json
 ```
 
-```json
-{
-  "ok": false,
-  "error": "unauthorized",
-  "message": "Invalid X-Auth-Key"
-}
-```
+The `message` field identifies which endpoint is disabled:
 
-**How to fix:** Include the correct `X-Auth-Key` header on every request. See [Authentication](/api/authentication) for details.
+<Tabs>
+  <Tab title="v2 endpoints">
+    ```json
+    { "ok": false, "error": "forbidden", "message": "v2 ping disabled" }
+    { "ok": false, "error": "forbidden", "message": "v2 info disabled" }
+    { "ok": false, "error": "forbidden", "message": "v2 status disabled" }
+    { "ok": false, "error": "forbidden", "message": "v2 run disabled" }
+    { "ok": false, "error": "forbidden", "message": "v2 log disabled" }
+    { "ok": false, "error": "forbidden", "message": "v2 tps disabled" }
+    { "ok": false, "error": "forbidden", "message": "v2 players disabled" }
+    ```
+  </Tab>
+  <Tab title="v1 endpoints">
+    ```json
+    { "ok": false, "error": "forbidden", "message": "v1 run disabled" }
+    { "ok": false, "error": "forbidden", "message": "v1 log disabled" }
+    { "ok": false, "error": "forbidden", "message": "v1 status disabled" }
+    { "ok": false, "error": "forbidden", "message": "v1 version disabled" }
+    ```
+  </Tab>
+  <Tab title="Legacy endpoints">
+    ```json
+    { "ok": false, "error": "forbidden", "message": "legacy run disabled" }
+    { "ok": false, "error": "forbidden", "message": "legacy log disabled" }
+    ```
+  </Tab>
+</Tabs>
+
+**How to fix:** Enable the endpoint in `config.yaml` under the relevant section (`v2-endpoints`, `v1-endpoints`, or `legacy-endpoints`) and restart the server.
+
+<Note>
+  All v2 endpoints are **enabled by default**. v1 and legacy endpoints are **disabled by default** and must be explicitly enabled in `config.yaml`.
+</Note>
 
 ---
 
@@ -101,6 +127,31 @@ Content-Type: application/json
 </Tabs>
 
 **How to fix:** Match the HTTP method to what the endpoint expects. Refer to the endpoint tables on the [API Overview](/api/overview) page.
+
+---
+
+### 401 — Unauthorized
+
+Returned when the `X-Auth-Key` request header is missing or does not match the key in `config.yaml`. This check runs after the disabled check and the method check, but before any request body is processed.
+
+```http
+HTTP/1.1 401 Unauthorized
+Content-Type: application/json
+```
+
+```json
+{
+  "ok": false,
+  "error": "unauthorized",
+  "message": "Invalid X-Auth-Key"
+}
+```
+
+**How to fix:** Include the correct `X-Auth-Key` header on every request. See [Authentication](/api/authentication) for details.
+
+<Note>
+  `GET /v1/status` and `GET /v1/version` do **not** perform an auth check. Those two endpoints respond without a key as long as they are enabled.
+</Note>
 
 ---
 
@@ -155,53 +206,6 @@ Content-Type: application/json
 </Tabs>
 
 **How to fix:** Send a valid JSON body (for v2/v1 endpoints) with all required fields present, or a non-empty plain-text body (for legacy endpoints).
-
----
-
-### 403 — Forbidden
-
-Returned when the targeted endpoint has been disabled in `config.yaml`. Authentication is not checked when an endpoint is disabled — the 403 is returned immediately.
-
-```http
-HTTP/1.1 403 Forbidden
-Content-Type: application/json
-```
-
-The `message` field identifies which endpoint is disabled. The exact strings mirror the endpoint names as configured:
-
-<Tabs>
-  <Tab title="v2 endpoints">
-    ```json
-    { "ok": false, "error": "forbidden", "message": "v2 ping disabled" }
-    { "ok": false, "error": "forbidden", "message": "v2 info disabled" }
-    { "ok": false, "error": "forbidden", "message": "v2 status disabled" }
-    { "ok": false, "error": "forbidden", "message": "v2 run disabled" }
-    { "ok": false, "error": "forbidden", "message": "v2 log disabled" }
-    { "ok": false, "error": "forbidden", "message": "v2 tps disabled" }
-    { "ok": false, "error": "forbidden", "message": "v2 players disabled" }
-    ```
-  </Tab>
-  <Tab title="v1 endpoints">
-    ```json
-    { "ok": false, "error": "forbidden", "message": "v1 run disabled" }
-    { "ok": false, "error": "forbidden", "message": "v1 log disabled" }
-    { "ok": false, "error": "forbidden", "message": "v1 status disabled" }
-    { "ok": false, "error": "forbidden", "message": "v1 version disabled" }
-    ```
-  </Tab>
-  <Tab title="Legacy endpoints">
-    ```json
-    { "ok": false, "error": "forbidden", "message": "legacy run disabled" }
-    { "ok": false, "error": "forbidden", "message": "legacy log disabled" }
-    ```
-  </Tab>
-</Tabs>
-
-**How to fix:** Enable the endpoint in `config.yaml` under the relevant section (`v2-endpoints`, `v1-endpoints`, or `legacy-endpoints`) and restart the server.
-
-<Note>
-  All v2 endpoints are **enabled by default**. v1 and legacy endpoints are **disabled by default** and must be explicitly enabled in `config.yaml`.
-</Note>
 
 ---
 

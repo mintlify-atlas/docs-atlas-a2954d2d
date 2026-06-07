@@ -1,5 +1,5 @@
 ---
-title: "GET /v2/tps — Server TPS and Tick Time"
+title: "GET /v2/tps — Server TPS and Average Tick Duration"
 sidebarTitle: "GET /v2/tps"
 description: "GET /v2/tps — returns server TPS across 20-tick, 1-minute, 5-minute, and 15-minute windows, plus average tick duration in milliseconds."
 ---
@@ -41,28 +41,28 @@ All numeric fields are `double` (64-bit floating point). A value of `-1.0` indic
 <ResponseField name="tps" type="number" required>
   Current TPS computed over approximately the last 20 ticks (roughly one second).
 
-  - **Fabric:** Exponential moving average (EMA) over a 20-tick window, updated every tick.
+  - **Fabric:** Exponential moving average (EMA) with an alpha of `1/20`, updated every tick.
   - **Paper:** First element of `Bukkit.getServer().getTPS()`, which is Paper's own 1-second average.
 </ResponseField>
 
 <ResponseField name="tps_1m" type="number" required>
   TPS averaged over the last 1 minute.
 
-  - **Fabric:** EMA over a 1200-tick (60-second) window.
+  - **Fabric:** EMA with an alpha of `1/1200` (1200-tick / 60-second window).
   - **Paper:** Second element of `Bukkit.getServer().getTPS()` (Paper's built-in 1-minute average). Returns `-1.0` if the array has fewer than 2 elements.
 </ResponseField>
 
 <ResponseField name="tps_5m" type="number" required>
   TPS averaged over the last 5 minutes.
 
-  - **Fabric:** EMA over a 6000-tick (5-minute) window.
+  - **Fabric:** EMA with an alpha of `1/6000` (6000-tick / 5-minute window).
   - **Paper:** Third element of `Bukkit.getServer().getTPS()` (Paper's built-in 5-minute average). Returns `-1.0` if the array has fewer than 3 elements.
 </ResponseField>
 
 <ResponseField name="tps_15m" type="number" required>
   TPS averaged over the last 15 minutes.
 
-  - **Fabric:** Reuses the 5-minute EMA (`tps_5m`), because Fabric does not expose a native 15-minute window.
+  - **Fabric:** Reuses the 5-minute EMA value (`tps_5m`), because Fabric does not expose a native 15-minute window.
   - **Paper:** Also reuses the 5-minute value (`tps[2]`), because `Bukkit.getServer().getTPS()` exposes only three values. Returns `-1.0` if unavailable.
 
   On both platforms `tps_15m` will equal `tps_5m`. The field is preserved in the schema for forward compatibility.

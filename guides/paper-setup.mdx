@@ -1,5 +1,5 @@
 ---
-title: "Set Up HungerBridge on a Paper or Purpur Server"
+title: "HungerBridge Paper Plugin: Installation and Configuration"
 sidebarTitle: "Paper Setup"
 description: "Step-by-step guide to installing and running HungerBridge on a Paper or Purpur 1.21.11 server, including TPS reporting and command dispatch internals."
 ---
@@ -225,7 +225,7 @@ public double getTps15m() {
 }
 ```
 
-`tick_time_ms` is computed from `Bukkit.getServer().getTickTimes()`, which returns a `long[]` of recent tick durations in nanoseconds. HungerBridge averages the full array and converts to milliseconds:
+`tick_time_ms` is computed from `Bukkit.getServer().getTickTimes()`, which returns a `long[]` of recent tick durations in **nanoseconds**. HungerBridge averages the full array and converts to milliseconds by dividing by `1_000_000`:
 
 ```java
 long avg = 0L;

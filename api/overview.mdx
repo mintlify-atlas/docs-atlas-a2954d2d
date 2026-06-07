@@ -1,7 +1,7 @@
 ---
-title: "HungerBridge HTTP API Overview"
+title: "HungerBridge HTTP API Reference — Endpoints Overview"
 sidebarTitle: "Overview"
-description: "Overview of HungerBridge's HTTP API: base URL, API versioning (v2/v1/legacy), JSON response format, authentication, and available endpoints."
+description: "Overview of HungerBridge's HTTP API: default port, API versioning (v2/v1/legacy), JSON response format, authentication, and all 13 available endpoints."
 ---
 
 HungerBridge exposes a lightweight HTTP API that lets HungerLib — and any other authorized client — execute server commands, write log entries, and query live server status without relying on RCON. The server is implemented with Java's built-in `com.sun.net.httpserver.HttpServer` backed by a cached thread pool, so it starts quickly and adds no heavy external dependencies to your server.
@@ -28,7 +28,7 @@ The port can be changed via the `port` key in `config.yaml`. See the [configurat
 
 ## Authentication
 
-All endpoints require the `X-Auth-Key` request header containing the shared secret defined in `config.yaml` under `auth.key`. A missing or incorrect key returns a `401 Unauthorized` response. See the [Authentication](/api/authentication) page for the full reference.
+Most endpoints require the `X-Auth-Key` request header containing the shared secret defined in `config.yaml` under `auth.key`. A missing or incorrect key returns a `401 Unauthorized` response. Two endpoints — `GET /v1/status` and `GET /v1/version` — do **not** perform an auth check and respond regardless of whether the header is present. See the [Authentication](/api/authentication) page for the full reference.
 
 ## Response Format
 
@@ -86,11 +86,11 @@ v1 endpoints share the same JSON request/response structure as v2 but use the `/
 |--------|------|-------------|
 | `POST` | `/v1/run` | Execute a command with optional output capture. |
 | `POST` | `/v1/log` | Write a log message with an optional level. |
-| `GET` | `/v1/status` | Returns bridge, platform, and Minecraft version as flat fields. |
-| `GET` | `/v1/version` | Returns version metadata (no `ok` field in response). |
+| `GET` | `/v1/status` | Returns bridge, platform, and Minecraft version as flat fields. Auth is **not** checked. |
+| `GET` | `/v1/version` | Returns version metadata (no `ok` field in response). Auth is **not** checked. |
 
 <Note>
-  `/v1/status` returns `bridge`, `platform`, and `minecraft` as top-level fields alongside `ok`, whereas `/v2/info` nests them under a `bridge` object.
+  `/v1/status` and `/v1/version` do not perform an auth check — they respond to any caller that can reach the port, as long as the endpoint is enabled. `/v1/status` returns `bridge`, `platform`, and `minecraft` as top-level fields alongside `ok`, whereas `/v2/info` nests them under a `bridge` object.
 </Note>
 
 ## Legacy Endpoints
